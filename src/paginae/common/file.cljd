@@ -1,0 +1,78 @@
+(ns paginae.common.file
+  (:require
+   ["dart:convert" :as convert]
+   ["dart:io" :as io]
+   ["package:archive/archive.dart" :as archive]
+   ["package:path/path.dart" :as path]
+   [paginae.common.image.utils :as img-utils]
+   [paginae.database :as db]))
+
+
+(def image-extensions
+  #{"jpg" "jpeg" "png" "webp" "gif" ".jpg" ".jpeg" ".png" ".webp" ".gif"})
+
+
+(defn is-image-file?
+  "Is the file an image?"
+  [file]
+  (contains? image-extensions
+             (-> (path/extension (.-path ^io/FileSystemEntity file))
+                 (.toLowerCase))))
+
+(defn list-all-covers
+  "Return a list of all covers"
+  []
+  (let [dir (io/Directory. @img-utils/image-directory-path)
+        entries (await (.toList (.list dir)))]
+    (filter (fn [^io/FileSystemEntity entry]
+              (and (io/FileSystemEntity.isFile (.-path entry))
+                   (is-image-file? entry))) entries)))
+
+(defn export-filename
+  "Construct the filename for the export"
+  []
+  (letfn [(pad-n [n] (.padLeft (.toString n) 2 "0"))]
+    (let [today (dart:core/DateTime.now)]
+      (str "paginae_export_"
+           (pad-n (.-year today))
+           "_"
+           (pad-n (.-month today))
+           "_"
+           (pad-n (.-day today))
+           "_"
+           (pad-n (.-hour today))
+           (pad-n (.-minute today))
+           (pad-n (.-second today))
+           ".zip"))))
+
+(defn save-image-from-bytes
+  "Store an image at the image directory from image bytes"
+  [name bytes]
+  (let [path (path/join @img-utils/image-directory-path name)
+        out-file (io/File. path)]
+    (.createSync out-file .recursive true)
+    (.writeAsBytesSync out-file bytes)))
+
+(defn construct-export-zip
+  "Build a zip file to export"
+  []
+  (let [archive (archive/Archive.)
+        json-data (db/export-as-json)
+        json-bytes (convert/utf8.encode json-data)
+        covers (await (list-all-covers))]
+
+    (.addFile archive
+              (archive/ArchiveFile
+               "data.json"
+               (.-length json-bytes)
+               json-bytes))
+
+    (doseq [^io/File file covers]
+      (let [bytes (await (.readAsBytes file))]
+        (.addFile archive
+                  (archive/ArchiveFile
+                   (str "covers/" (path/basename (.-path file)))
+                   (.-length bytes)
+                   bytes))))
+
+    (.encode (archive/ZipEncoder.) archive)))

@@ -1,11 +1,13 @@
 (ns paginae.main
   {:no-dynamic true}
-  (:require ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
+  (:require ["package:archive/archive.dart" :as archive]
+            ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
+            ["package:file_picker/file_picker.dart" :as picker]
             ["package:flutter/material.dart" :as material]
             ["package:material_symbols_icons/symbols.dart" :as symbols]
-            ["package:file_picker/file_picker.dart" :as picker]
             [cljd.flutter :as flutter]
             [paginae.book-search.book-search :as book-search]
+            [paginae.common.file :as file]
             [paginae.common.image.utils :as img-utils]
             [paginae.database :as db]
             [paginae.home.home :as home]
@@ -170,13 +172,21 @@
            .onTap (fn []
                     (let [file (await (picker/FilePicker.pickFile
                                        .type picker/FileType.custom
-                                       .allowedExtensions ["json"]))]
+                                       .allowedExtensions ["zip"]))]
                       (when file
                         (let [bytes (await (.readAsBytes file))
-                              json (convert/utf8.decode bytes)]
-                          (db/import-from-json json)
-                          (swap! data-revision inc)
-                          (.closeDrawer (material/Scaffold.of drawer-context))))
+                              archive (.decodeBytes (archive/ZipDecoder.) bytes)]
+                          (doseq [^archive/ArchiveFile entry archive]
+                            (when (.-isFile entry)
+                              (let [name (.-name entry)
+                                    parts (.split name "/")]
+                                (if (= "data.json" name)
+                                  (let [json (convert/utf8.decode (.-content entry))]
+                                    (db/import-from-json json))
+                                  (when (= "covers" (first parts))
+                                    (file/save-image-from-bytes (last parts) (.-content entry)))))
+                              (swap! data-revision inc))))
+                        (.closeDrawer (material/Scaffold.of drawer-context)))
                       nil)))
 
           (material/ListTile
@@ -187,24 +197,12 @@
            (material/Text "Export data")
 
            .onTap (fn []
-                    (let [json (await (db/export-as-json))
-                          today (dart:core/DateTime.now)
-                          bytes (convert/utf8.encode json)
+                    (let [file-name (file/export-filename)
+                          zip-bytes (await (file/construct-export-zip))
                           saveUri (await (picker/FilePicker.saveFile
                                           .dialogTitle "Please select the export file"
-                                          .fileName (str "paginae_export_"
-                                                         (.padLeft (.toString (.year today)) 2 "0")
-                                                         "_"
-                                                         (.padLeft (.toString (.month today)) 2 "0")
-                                                         "_"
-                                                         (.padLeft (.toString (.day today)) 2 "0")
-                                                         "_"
-                                                         (.padLeft (.toString (.hour today)) 2 "0")
-                                                         (.padLeft (.toString (.minute today)) 2 "0")
-                                                         (.padLeft (.toString (.second today)) 2 "0")
-                                                         ".json")
-                                          .bytes bytes))]
-
+                                          .fileName file-name
+                                          .bytes zip-bytes))]
                       (when saveUri
                         (-> (material/ScaffoldMessenger.of drawer-context)
                             (.showSnackBar

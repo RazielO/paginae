@@ -54,7 +54,12 @@ dependencies:
 
   # key-value store
   shared_preferences: ^2.5.5
+
+  # file picker
   file_picker: ^13.6.3
+
+  # archive and compression
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:
