@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.5] - 2026-12-16
+
+### Added
+
+- Export/import data to zip file
+
 ## [1.1.4] - 2026-09-26
 
 ### Fixed
