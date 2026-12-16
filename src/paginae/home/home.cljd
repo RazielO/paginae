@@ -65,25 +65,25 @@
       [;; App bar
        (material/SliverAppBar
         .pinned false
-       
+
         .floating true
-       
+
         .centerTitle true
-       
+
         .leading
         (material/IconButton
-       
+
          .icon
          (material/Icon symbols/Symbols.menu)
-       
+
          .onPressed
          (fn []
            (.openDrawer (material/Scaffold.of context))))
-       
+
         .title
         (material/Text
          (.-homeTitle locales)
-       
+
          .style
          (.copyWith headlineMedium
                     .fontWeight material/FontWeight.bold)))

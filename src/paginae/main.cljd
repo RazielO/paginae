@@ -3,6 +3,7 @@
   (:require ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
             ["package:flutter/material.dart" :as material]
             ["package:material_symbols_icons/symbols.dart" :as symbols]
+            ["package:file_picker/file_picker.dart" :as picker]
             [cljd.flutter :as flutter]
             [paginae.book-search.book-search :as book-search]
             [paginae.common.image.utils :as img-utils]
@@ -10,7 +11,8 @@
             [paginae.home.home :as home]
             [paginae.journal.journal :as journal]
             [paginae.my-books.my-books :as my-books]
-            [paginae.theme :as theme]))
+            [paginae.theme :as theme]
+            ["dart:convert" :as convert]))
 
 (defn bottom-sheet-btn
   "Icon button for the bottom sheet"
@@ -131,6 +133,7 @@
            books-filter (atom nil) :as filter-atom
            _revision data-revision]
 
+
    (material/MaterialApp
     .title
     "Paginae"
@@ -156,25 +159,60 @@
     .drawer
     (material/Drawer
      .child
-     (material/ListView
-      .children
-      [(material/ListTile
-        .leading (material/Icon symbols/Symbols.upload)
-        .title (material/Text "Import data")
-        .onTap (fn []
-                 (db/import-from-json "")
-                 (swap! data-revision inc)
-                 nil))
+     (material/Builder
+      .builder
+      (fn [drawer-context]
+        (material/ListView
+         .children
+         [(material/ListTile
+           .leading (material/Icon symbols/Symbols.upload)
+           .title (material/Text "Import data")
+           .onTap (fn []
+                    (let [file (await (picker/FilePicker.pickFile
+                                       .type picker/FileType.custom
+                                       .allowedExtensions ["json"]))]
+                      (when file
+                        (let [bytes (await (.readAsBytes file))
+                              json (convert/utf8.decode bytes)]
+                          (db/import-from-json json)
+                          (swap! data-revision inc)
+                          (.closeDrawer (material/Scaffold.of drawer-context))))
+                      nil)))
 
-       (material/ListTile
-        .leading
-        (material/Icon symbols/Symbols.download)
+          (material/ListTile
+           .leading
+           (material/Icon symbols/Symbols.download)
 
-        .title
-        (material/Text "Export data")
+           .title
+           (material/Text "Export data")
 
-        .onTap (fn []
-                 (let [json (await (db/export-as-json))])))]))
+           .onTap (fn []
+                    (let [json (await (db/export-as-json))
+                          today (dart:core/DateTime.now)
+                          bytes (convert/utf8.encode json)
+                          saveUri (await (picker/FilePicker.saveFile
+                                          .dialogTitle "Please select the export file"
+                                          .fileName (str "paginae_export_"
+                                                         (.padLeft (.toString (.year today)) 2 "0")
+                                                         "_"
+                                                         (.padLeft (.toString (.month today)) 2 "0")
+                                                         "_"
+                                                         (.padLeft (.toString (.day today)) 2 "0")
+                                                         "_"
+                                                         (.padLeft (.toString (.hour today)) 2 "0")
+                                                         (.padLeft (.toString (.minute today)) 2 "0")
+                                                         (.padLeft (.toString (.second today)) 2 "0")
+                                                         ".json")
+                                          .bytes bytes))]
+
+                      (when saveUri
+                        (-> (material/ScaffoldMessenger.of drawer-context)
+                            (.showSnackBar
+                             (material/SnackBar
+                              .content (material/Text "Correctly exported data"))))
+
+                        (.closeDrawer (material/Scaffold.of drawer-context))
+                        nil))))]))))
 
     .bottomNavigationBar
     (bottom-sheet
