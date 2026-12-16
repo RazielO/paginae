@@ -2,6 +2,10 @@
 
 ## [1.1.5] - 2026-12-16
 
+### Fixed
+
+- Activity time editing was being incorrectly calculated
+
 ### Added
 
 - Export/import data to zip file

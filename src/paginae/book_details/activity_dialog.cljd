@@ -38,11 +38,11 @@
 
       :managed [hour-controller (material/TextEditingController
                                  .text (when-let [time (:reading-time activity)]
-                                         (str (.round (/ time 3600)))))
+                                         (str (.floor (/ time 3600)))))
 
                 minute-controller (material/TextEditingController
                                    .text (when-let [time (:reading-time activity)]
-                                           (str (.round (/ (mod time 3600) 60)))))
+                                           (str (.floor (/ (mod time 3600) 60)))))
 
                 second-controller (material/TextEditingController
                                    .text (when-let [time (:reading-time activity)]
