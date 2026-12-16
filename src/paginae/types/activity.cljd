@@ -42,6 +42,31 @@
                  (.toUtc
                   ^dart:core/DateTime (or (:created-at activity) (dart:core/DateTime.now))))})
 
+(defn from-json-map
+  "Convert a JSON-compatible map into an Activity"
+  [data]
+  (map->Activity
+   {:id  (get data "id")
+    :book-id (get data "book_id")
+    :reading-time (get data "reading_time")
+    :progress (get data "progress")
+    :date (.toLocal (dart:core/DateTime.parse (get data "date")))
+    :created-at (.toLocal (dart:core/DateTime.parse (get data "created_at")))}))
+
+(defn activity->json-map
+  "Convert an Activity into a JSON-compatible map"
+  [activity]
+  {"id" (:id activity)
+   "book_id" (:book-id activity)
+   "reading_time" (:reading-time activity)
+   "progress" (:progress activity)
+   "date" (.toIso8601String
+           (.toUtc
+            ^dart:core/DateTime (or (:date activity) (dart:core/DateTime.now))))
+   "created_at" (.toIso8601String
+                 (.toUtc
+                  ^dart:core/DateTime (or (:created-at activity) (dart:core/DateTime.now))))})
+
 (defn activity-string
   "Create a string representation for the activity"
   [activity

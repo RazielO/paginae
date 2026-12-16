@@ -8,7 +8,8 @@
             [clojure.string :as str]
             [paginae.types.activity :as activity-type]
             [paginae.types.book :as book-type]
-            [paginae.types.note :as note-type]))
+            [paginae.types.note :as note-type]
+            ["dart:convert" :as dart:convert]))
 
 ;; ************************************************
 ;; * Database setup                               *
@@ -21,7 +22,7 @@
 
 (defn run-schema
   "Execute a SQL schema in the database"
-  [^sqlite/Database db 
+  [^sqlite/Database db
    sql]
   (doseq [stmt (remove str/blank?
                        (str/split sql #";"))]
@@ -216,6 +217,15 @@
               (note-type/insert-db-map note-contents
                                        book-id)))))
 
+(defn insert-note
+  "Insert a note into the database"
+  [note]
+  (let [db (await (get-db))]
+    (await
+     (.insert db
+              notes-table
+              (note-type/note->db-map note)))))
+
 (defn update-book-note
   "Update a book in the database"
   [note]
@@ -226,6 +236,17 @@
               (note-type/note->db-map note)
               .where "id = ?"
               .whereArgs [(:id note)]))))
+
+(defn get-all-notes
+  "Get all notes"
+  []
+  (let [db (await (get-db))]
+    (->>
+     (await
+      (.query db
+              notes-table
+              .orderBy "created_at ASC"))
+     (map note-type/from-db-entry))))
 
 (defn get-book-notes
   "Get the notes of a book"
@@ -253,6 +274,17 @@
 ;; ************************************************
 ;; * Activities queries                           *
 ;; ************************************************
+(defn get-all-activities
+  "Get all the activities"
+  []
+  (let [db (await (get-db))]
+    (->>
+     (await
+      (.query db
+              activities-table
+              .orderBy "date ASC"))
+     (map activity-type/from-db-entry))))
+
 (defn get-book-activities
   "Get the activities of a book"
   [book-id]
@@ -418,3 +450,37 @@
           dart:core/DateTime.parse
           (.toLocal))
       (dart:core/DateTime.now))))
+
+;; ************************************************
+;; * Import/export                                *
+;; ************************************************
+(defn export-as-json
+  []
+  (let [books (->>
+               (await (get-all-books))
+               (map book-type/book->json-map))
+        activities (->>
+                    (await (get-all-activities))
+                    (map activity-type/activity->json-map))
+        notes (->>
+               (await (get-all-notes))
+               (map note-type/note->json-map))]
+    (dart:convert/jsonEncode  {"books" books
+                               "activities" activities
+                               "notes" notes})))
+
+(defn import-from-json
+  [json-str]
+  (let [json (dart:convert/jsonDecode json-str)
+        books (get json "books")
+        activities (get json "activities")
+        notes (get json "notes")]
+    (doseq [json books]
+      (let [book (book-type/from-json-map json)]
+        (await (insert-book book))))
+    (doseq [json notes]
+      (let [note (dissoc (note-type/from-json-map json) "id")]
+        (await (insert-note note))))
+    (doseq [json activities]
+      (let [activity (activity-type/from-json-map json)]
+        (await (insert-book-activity activity))))))

@@ -1,15 +1,16 @@
 (ns paginae.main
   {:no-dynamic true}
-  (:require [cljd.flutter :as flutter]
+  (:require ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
             ["package:flutter/material.dart" :as material]
-            [paginae.theme :as theme]
+            ["package:material_symbols_icons/symbols.dart" :as symbols]
+            [cljd.flutter :as flutter]
             [paginae.book-search.book-search :as book-search]
-            [paginae.home.home :as home]
-            [paginae.my-books.my-books :as my-books]
-            [paginae.journal.journal :as journal]
             [paginae.common.image.utils :as img-utils]
-            ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
-            ["package:material_symbols_icons/symbols.dart" :as symbols]))
+            [paginae.database :as db]
+            [paginae.home.home :as home]
+            [paginae.journal.journal :as journal]
+            [paginae.my-books.my-books :as my-books]
+            [paginae.theme :as theme]))
 
 (defn bottom-sheet-btn
   "Icon button for the bottom sheet"
@@ -125,8 +126,10 @@
 
   (flutter/widget
    :bind {:data-revision (atom 0)}
+   :get [:data-revision]
    :watch [tab (atom :home) :as current-tab
-           books-filter (atom nil) :as filter-atom]
+           books-filter (atom nil) :as filter-atom
+           _revision data-revision]
 
    (material/MaterialApp
     .title
@@ -149,6 +152,29 @@
 
    .home
    (material/Scaffold
+
+    .drawer
+    (material/Drawer
+     .child
+     (material/ListView
+      .children
+      [(material/ListTile
+        .leading (material/Icon symbols/Symbols.upload)
+        .title (material/Text "Import data")
+        .onTap (fn []
+                 (db/import-from-json "")
+                 (swap! data-revision inc)
+                 nil))
+
+       (material/ListTile
+        .leading
+        (material/Icon symbols/Symbols.download)
+
+        .title
+        (material/Text "Export data")
+
+        .onTap (fn []
+                 (let [json (await (db/export-as-json))])))]))
 
     .bottomNavigationBar
     (bottom-sheet

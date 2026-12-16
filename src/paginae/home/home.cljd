@@ -9,7 +9,8 @@
             [paginae.database :as db]
             [paginae.home.reading-carousel :as reading-carousel]
             [paginae.home.recent-activity :as recent-activity]
-            [paginae.home.shelves :as shelves]))
+            [paginae.home.shelves :as shelves]
+            ["package:material_symbols_icons/symbols.dart" :as symbols]))
 
 (defn- resume-session!
   "Check for a persisted reading session on app startup. If one exists,
@@ -59,24 +60,33 @@
         (when-not @session-check-atom
           (resume-session! context navigator session-check-atom))))
 
-
      (material/CustomScrollView
       .slivers
       [;; App bar
        (material/SliverAppBar
         .pinned false
-
+       
         .floating true
-
-        .flexibleSpace
-        (material/Center
-         .child
-         (material/Text
-          (.-homeTitle locales)
-
-          .style
-          (.copyWith headlineMedium
-                     .fontWeight material/FontWeight.bold))))
+       
+        .centerTitle true
+       
+        .leading
+        (material/IconButton
+       
+         .icon
+         (material/Icon symbols/Symbols.menu)
+       
+         .onPressed
+         (fn []
+           (.openDrawer (material/Scaffold.of context))))
+       
+        .title
+        (material/Text
+         (.-homeTitle locales)
+       
+         .style
+         (.copyWith headlineMedium
+                    .fontWeight material/FontWeight.bold)))
 
        (reading-carousel/reading-carousel
         {:go-to-add go-to-add

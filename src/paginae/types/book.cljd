@@ -1,6 +1,7 @@
 (ns paginae.types.book
   {:no-dynamic true}
-  (:require ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
+  (:require ["dart:convert" :as dart:convert]
+            ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
             ["package:uuid/uuid.dart" :as uuid]
             [clojure.string :as str]
             [paginae.types.activity :as activity-type]
@@ -78,6 +79,47 @@
     :has-cover? false
     :cover-uri (:cover-uri search-result)
     :local-cover? false}))
+
+(defn book->json-map
+  "Convert a Book into a JSON-compatible map"
+  [book]
+  {"id" (:id book)
+   "title" (:title book)
+   "author" (:author book)
+   "pages" (:pages book)
+   "status" (name (:status book))
+   "format" (name (:format book))
+   "current-progress" (:current-progress book)
+   "favorite" (:favorite book)
+   "has-cover?" (:has-cover? book)
+   "created-at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:created-at book) (dart:core/DateTime.now))))
+   "updated-at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:updated-at book) (dart:core/DateTime.now))))})
+
+(defn from-json-map
+  "Convert a JSON-compatible map into a Book"
+  [data]
+  (map->Book
+   {:id (get data "id")
+    :title (get data "title")
+    :author (get data "author")
+    :pages (get data "pages")
+    :status (keyword (get data "status"))
+    :format (keyword (get data "format"))
+    :current-progress (get data "current-progress")
+    :favorite (get data "favorite")
+    :has-cover? (get data "has-cover?")
+    :created-at (some-> (get data "created-at")
+                        dart:core/DateTime.parse
+                        .toLocal)
+    :updated-at (some-> (get data "updated-at")
+                        dart:core/DateTime.parse
+                        .toLocal)})
+  )
+
+(defn json->book
+  "Deserialize a JSON string into a Book"
+  [json]
+  (from-json-map (dart:convert/jsonDecode json)))
 
 (defn update-title
   "Return a new Book with title set to new-title."

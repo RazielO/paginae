@@ -30,6 +30,25 @@
    "updated_at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:updated-at note) (dart:core/DateTime.now))))
    "created_at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:created-at note) (dart:core/DateTime.now))))})
 
+(defn from-json-map
+  "Convert a JSON-compatible map into an Note"
+  [data]
+  (map->Note
+   {:id (get data "id")
+    :book-id (get data "book_id")
+    :contents (get data "contents")
+    :updated-at (.toLocal (dart:core/DateTime.parse (get data "updated_at")))
+    :created-at (.toLocal (dart:core/DateTime.parse (get data "created_at")))}))
+
+(defn note->json-map
+  "Convert an Note into a JSON-compatible map"
+  [note]
+  {"id" (:id note)
+   "book_id" (:book-id note)
+   "contents" (:contents note)
+   "updated_at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:updated-at note) (dart:core/DateTime.now))))
+   "created_at" (.toIso8601String (.toUtc ^dart:core/DateTime (or (:created-at note) (dart:core/DateTime.now))))})
+
 (defn insert-db-map
   "Convert a note to a map to insert into the database"
   [contents

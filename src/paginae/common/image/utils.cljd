@@ -84,5 +84,7 @@
 (defn delete-cover
   "Delete a book's cover from the filesystem"
   [book-id]
-  (await (.delete (io/File (cover-path book-id))))
-  (await (.evict (painting/FileImage (io/File. (cover-path book-id))))))
+  (let [file (io/File (cover-path book-id))]
+    (when (await (.exists file))
+      (await (.delete file))
+      (await (.evict (painting/FileImage file))))))
