@@ -57,7 +57,7 @@
   "Build a zip file to export"
   []
   (let [archive (archive/Archive.)
-        json-data (db/export-as-json)
+        json-data (await (db/export-as-json))
         json-bytes (convert/utf8.encode json-data)
         covers (await (list-all-covers))]
 
