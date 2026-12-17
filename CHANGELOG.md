@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.6] - 2026-12-16
+
+### Fixed
+
+- Journal calendar wasn't showing
+
 ## [1.1.5] - 2026-12-16
 
 ### Fixed
