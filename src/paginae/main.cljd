@@ -133,7 +133,8 @@
    :get [:data-revision]
    :watch [tab (atom :home) :as current-tab
            books-filter (atom nil) :as filter-atom
-           _revision data-revision]
+           _revision data-revision
+           first-activity-day (db/get-first-activity-date) :default (dart:core/DateTime.now) :refresh-on data-revision]
 
 
    (material/MaterialApp
@@ -248,7 +249,9 @@
                                      (reset! filter-atom :favorite)
                                      (reset! current-tab :my-books))})
 
-     :journal (journal/journal-widget)
+     :journal (if first-activity-day
+                (journal/journal-widget {:first-activity-day first-activity-day})
+                (material/CircularProgressIndicator))
 
      :my-books (my-books/my-books-widget books-filter)
 
