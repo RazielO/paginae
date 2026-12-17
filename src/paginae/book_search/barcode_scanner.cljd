@@ -2,68 +2,81 @@
   {:no-dynamic true}
   (:require ["package:cljd_paginae/l10n/app_localizations.dart" :as app-l10n]
             ["package:flutter/material.dart" :as material]
-            ["package:flutter_zxing/flutter_zxing.dart" :as scanner]
+            ["package:flutter_zxing/scanner.dart" :as scanner]
             ["package:material_symbols_icons/symbols.dart" :as symbols]
             [cljd.flutter :as flutter]))
 
 (defn barcode-scanner
   "Barcode scanner, shows a cancel button and camera"
-  [scanning
-   query-atom]
+  [scanning query-atom]
   (flutter/widget
    :get {{{:flds [secondary onSecondary]} .-colorScheme} material/Theme}
    :context context
    :let [locales (app-l10n/AppLocalizations.of context)]
 
    (material/Column
-    .spacing 10)
+    .spacing 10
 
-   .children
-   [;; Cancel button
-    (material/ElevatedButton
-     .onPressed #(reset! scanning false)
+    .children
+    [;; Cancel button
+     (material/ElevatedButton
+      .onPressed #(reset! scanning false)
 
-     .style
-     (material/ButtonStyle
-      .backgroundColor
-      (material/WidgetStatePropertyAll secondary)
+      .style
+      (material/ButtonStyle
+       .backgroundColor
+       (material/WidgetStatePropertyAll secondary)
 
-      .padding
-      (material/WidgetStatePropertyAll
-       (material/EdgeInsets.symmetric .horizontal 0 .vertical 10)))
-
-     .child
-     (material/Row
-      .mainAxisAlignment material/MainAxisAlignment.center
-
-      .spacing 10
-
-      .children
-      [(material/Icon symbols/Symbols.cancel
-                      .color onSecondary)
-
-       (material/Text (.-searchCancelScanning locales)
-                      .style (material/TextStyle
-                              .color onSecondary
-                              .fontSize 16))]))
-
-    ;; Barcode scanner
-    (material/ClipRRect
-     .borderRadius
-     (material/BorderRadiusGeometry.circular 15)
-
-     .child
-     (material/SizedBox
-      .height 300
+       .padding
+       (material/WidgetStatePropertyAll
+        (material/EdgeInsets.symmetric
+         .horizontal 0
+         .vertical 10)))
 
       .child
-      (scanner/ReaderWidget
-       .onScan
-       (fn [result]
-         (let [result ^scanner/Code result]
-           (reset! query-atom (.-text result))
-           (reset! scanning false)))
-       .showFlashlight false
-       .showGallery false
-       .showToggleCamera false
-       .cropPercent 0)))]))
+      (material/Row
+       .mainAxisAlignment material/MainAxisAlignment.center
+       .spacing 10
+
+       .children
+       [(material/Icon symbols/Symbols.cancel
+                       .color onSecondary)
+
+        (material/Text
+         (.-searchCancelScanning locales)
+
+         .style
+         (material/TextStyle
+          .color onSecondary
+          .fontSize 16))]))
+
+     ;; Barcode scanner
+     (material/ClipRRect
+      .borderRadius
+      (material/BorderRadiusGeometry.circular 15)
+
+      .child
+      (material/SizedBox
+       .height 300
+
+       .child
+       (scanner/BarcodeScanner
+        .template
+        (scanner/ScannerTemplate
+         .scanWindow
+         (scanner/ScanWindow.centered
+          .width 0.8
+          .aspectRatio 1.5)
+
+         .closeButton false
+         .torchButton true
+         .photoButton true
+         .zoomButtons false
+         .switchCameraButton false
+         .showResult false)
+
+        .onDetect
+        (fn [^scanner/BarcodeCapture capture]
+          (let [barcode (.-barcode capture)]
+            (reset! query-atom (.-text barcode))
+            (reset! scanning false))))))])))
